@@ -3662,8 +3662,32 @@ private fun LiveScreen(
                     modifier = Modifier.fillMaxWidth(0.10f).fillMaxHeight()
                 )
                 LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = when { screenWidthDp >= 1500 -> 230.dp; screenWidthDp >= 1000 -> 190.dp; screenWidthDp >= 700 -> 155.dp; screenWidthDp <= 360 -> 118.dp; else -> 132.dp }),
-                state = listState, modifier = Modifier.weight(1f),
+                // Receiver-style channel directory: one numbered row per channel,
+                // so UP/DOWN always means previous/next channel on a TV remote.
+                columns = GridCells.Fixed(1),
+                state = listState,
+                modifier = Modifier.weight(1f).onPreviewKeyEvent { event ->
+                    val key = event.nativeKeyEvent
+                    if (key.action != AndroidKeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
+                    val currentIndex = channels.indexOfFirst { it.id == selectedChannelId }
+                    when (key.keyCode) {
+                        AndroidKeyEvent.KEYCODE_DPAD_UP -> {
+                            val nextIndex = (if (currentIndex < 0) 0 else currentIndex - 1).coerceAtLeast(0)
+                            channels.getOrNull(nextIndex)?.let { selectedChannelId = it.id; scope.launch { listState.animateScrollToItem(nextIndex) } }
+                            true
+                        }
+                        AndroidKeyEvent.KEYCODE_DPAD_DOWN -> {
+                            val nextIndex = (if (currentIndex < 0) 0 else currentIndex + 1).coerceAtMost(channels.lastIndex)
+                            channels.getOrNull(nextIndex)?.let { selectedChannelId = it.id; scope.launch { listState.animateScrollToItem(nextIndex) } }
+                            true
+                        }
+                        AndroidKeyEvent.KEYCODE_DPAD_CENTER, AndroidKeyEvent.KEYCODE_ENTER, AndroidKeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                            selectedChannel?.let { onPlay(it.copy(title = preferences.channelTitle(it.id, it.title))) }
+                            true
+                        }
+                        else -> false
+                    }
+                },
                 contentPadding = PaddingValues(top = 3.dp, bottom = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(if (isWideScreen) 10.dp else 6.dp),
                 verticalArrangement = Arrangement.spacedBy(if (isWideScreen) 10.dp else 6.dp),
@@ -3673,19 +3697,19 @@ private fun LiveScreen(
                     Surface(
                         color = if (selected) Color(0xFF1C2B3E) else Color(0xFF111A27), shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) Lime else Color.White.copy(alpha = 0.10f)),
-                        modifier = Modifier.fillMaxWidth().height(if (isWideScreen) 112.dp else 82.dp).combinedClickable(
+                        modifier = Modifier.fillMaxWidth().height(if (isWideScreen) 76.dp else 66.dp).combinedClickable(
                             onClick = { selectedChannelId = item.id; previewRequested = true },
                             onLongClick = { channelActionsTarget = item },
                             onDoubleClick = { onPlay(item.copy(title = preferences.channelTitle(item.id, item.title))) },
                         ),
                     ) {
-                        Row(Modifier.padding(if (isWideScreen) 10.dp else 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Box(Modifier.size(if (isWideScreen) 56.dp else 40.dp).background(Color(0xFF080D15), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
+                        Row(Modifier.padding(horizontal = if (isWideScreen) 14.dp else 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Box(Modifier.size(if (isWideScreen) 48.dp else 42.dp).background(Color(0xFF080D15), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
                                 if (item.logoUrl.isNotBlank()) AsyncImage(model = item.logoUrl, contentDescription = item.title, modifier = Modifier.fillMaxSize().padding(2.dp), contentScale = ContentScale.Fit)
                                 else Text(channelNumber(item, allLiveChannels, preferences).toString(), color = Lime, fontSize = 12.sp, fontWeight = FontWeight.Black)
                             }
                             Column(Modifier.weight(1f)) {
-                                Text(channelNumber(item, catalog.liveChannels, preferences).toString().padStart(3, '0'), color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text(channelNumber(item, allLiveChannels, preferences).toString().padStart(3, '0'), color = Lime, fontSize = 12.sp, fontWeight = FontWeight.Black)
                                 Text(preferences.channelTitle(item.id, item.title), color = TextMain, fontSize = if (isWideScreen) 13.sp else 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
                             TextButton(onClick = { onFavorite(item) }, modifier = Modifier.size(28.dp), contentPadding = PaddingValues(0.dp)) {

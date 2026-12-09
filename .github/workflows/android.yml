@@ -7,11 +7,13 @@ on:
       - fix/player-layout-kids-ui-2026-10
       - feature/kids-mode-category-discovery
       - security-hardening-non-provider
+      - fix/network-resilience-offline-entitlement
   pull_request:
     branches:
       - feature/prompt-full-implementation
       - fix/tvi-catalog-first-page-performance
       - feature/isolated-category-cache
+      - feat/standard-m3u-website-link
   workflow_dispatch:
 
 permissions:

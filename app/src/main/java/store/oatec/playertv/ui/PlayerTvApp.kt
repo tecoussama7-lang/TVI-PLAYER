@@ -3595,6 +3595,7 @@ private fun LiveScreen(
         fixed + preferences.orderedCategories(names.filterNot { it in setOf("All", "Favorites", "Hidden") })
     }
     val listState = rememberLazyGridState()
+    val scope = rememberCoroutineScope()
     // A new category may contain fewer items than the previous one. Reset the
     // grid position before it lays out the replacement list.
     LaunchedEffect(category) { listState.scrollToItem(0) }

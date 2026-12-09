@@ -35,6 +35,11 @@ data class StandardDeviceIdentity(
 class AppEntitlementRepository(context: Context) {
     private val appContext = context.applicationContext
 
+    // The website identity is stable for this device. Keep it in memory so periodic
+    // playlist refreshes do not make an additional identity request every time.
+    @Volatile
+    private var cachedStandardIdentity: StandardDeviceIdentity? = null
+
     /** Creates the Standard trial once on the server, then always returns the server record. */
     suspend fun startOrGetStandardTrial(): ServerTrialStatus = withContext(Dispatchers.IO) {
         val payload = JSONObject()
@@ -52,6 +57,8 @@ class AppEntitlementRepository(context: Context) {
 
     /** Retrieves the stable website credentials for this Standard Player device. */
     suspend fun getStandardDeviceIdentity(): StandardDeviceIdentity = withContext(Dispatchers.IO) {
+        cachedStandardIdentity?.let { return@withContext it }
+
         val response = requestJson(
             method = "POST",
             path = "/standard/identity",
@@ -65,7 +72,7 @@ class AppEntitlementRepository(context: Context) {
         if (id.isBlank() || key.isBlank()) {
             throw IllegalStateException("The server did not return the Standard device credentials.")
         }
-        StandardDeviceIdentity(id = id, key = key)
+        StandardDeviceIdentity(id = id, key = key).also { cachedStandardIdentity = it }
     }
 
     /** Retrieves the M3U URL linked to this device through the OATEC website. */

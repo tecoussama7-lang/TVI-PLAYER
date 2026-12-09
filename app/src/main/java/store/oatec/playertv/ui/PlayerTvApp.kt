@@ -608,16 +608,22 @@ private fun PlayerTvAppContent(
                 standardTrialError = failure.message ?: "تعذر الاتصال بسيرفر الترخيص."
             }
             standardTrialLoading = false
-            while (standardModeActive && standardTrialStatus?.active == true) {
-                delay(60_000L)
+
+            // Keep checking after transient failures instead of permanently stopping
+            // entitlement refresh when the previous status becomes null.
+            var retryDelayMillis = 5 * 60_000L
+            while (standardModeActive) {
+                delay(retryDelayMillis + kotlin.random.Random.nextLong(0L, 30_001L))
                 runCatching {
                     standardEntitlementRepository.getStandardTrialStatus()
                 }.onSuccess { status ->
                     standardTrialStatus = status
                     standardTrialError = ""
+                    retryDelayMillis = 5 * 60_000L
                 }.onFailure { failure ->
                     standardTrialStatus = null
                     standardTrialError = failure.message ?: "تعذر تحديث حالة التجربة."
+                    retryDelayMillis = (retryDelayMillis * 2).coerceAtMost(30 * 60_000L)
                     standardTrialLoading = false
                 }
             }
@@ -636,57 +642,69 @@ private fun PlayerTvAppContent(
     // Plain M3U URLs remain M3U; get.php URLs with credentials become native Xtream sources.
     LaunchedEffect(standardModeActive) {
         if (standardModeActive) {
+            var retryDelayMillis = 5 * 60_000L
             while (true) {
-                val linkedUrl = runCatching {
-                    withContext(Dispatchers.IO) { standardEntitlementRepository.getStandardPlaylistUrl() }
-                }.getOrNull()
-                if (!linkedUrl.isNullOrBlank()) {
-                    val playlistUri = runCatching { Uri.parse(linkedUrl) }.getOrNull()
-                    val isXtreamGetPhp = playlistUri?.lastPathSegment.equals("get.php", ignoreCase = true)
-                    val xtreamUsername = playlistUri?.getQueryParameter("username").orEmpty()
-                    val xtreamPassword = playlistUri?.getQueryParameter("password").orEmpty()
-                    val useXtream = isXtreamGetPhp &&
-                        !playlistUri?.host.isNullOrBlank() &&
-                        playlistUri?.scheme in setOf("http", "https") &&
-                        xtreamUsername.isNotBlank() &&
-                        xtreamPassword.isNotBlank()
-                    val xtreamServer = if (useXtream) {
-                        linkedUrl.substringBefore('?').substringBeforeLast('/')
-                    } else ""
-                    val linkedSourceId = "oatec-standard-${UUID.nameUUIDFromBytes(linkedUrl.toByteArray())}"
-                    val linkedSource = if (useXtream) {
-                        PlayerSource(
-                            id = linkedSourceId,
-                            name = "OATEC Standard Playlist",
-                            type = SourceType.XTREAM,
-                            serverUrl = xtreamServer,
-                            username = xtreamUsername,
-                            password = xtreamPassword,
-                        )
-                    } else {
-                        PlayerSource(
-                            id = linkedSourceId,
-                            name = "OATEC Standard Playlist",
-                            type = SourceType.M3U,
-                            serverUrl = linkedUrl,
-                        )
+                val syncSucceeded = runCatching {
+                    val linkedUrl = withContext(Dispatchers.IO) {
+                        standardEntitlementRepository.getStandardPlaylistUrl()
                     }
-                    val currentLinked = sources.firstOrNull { it.name == "OATEC Standard Playlist" }
-                    val sourceChanged = currentLinked?.id != linkedSource.id ||
-                        currentLinked.type != linkedSource.type ||
-                        currentLinked.serverUrl != linkedSource.serverUrl ||
-                        currentLinked.username != linkedSource.username ||
-                        currentLinked.password != linkedSource.password
-                    if (sourceChanged) {
-                        sources.removeAll { it.name == "OATEC Standard Playlist" }
-                        sources.add(linkedSource)
-                        sourceStore.save(sources.toList())
-                        activeSourceId = linkedSource.id
-                    } else if (activeSourceId != linkedSource.id) {
-                        activeSourceId = linkedSource.id
+                    if (!linkedUrl.isNullOrBlank()) {
+                        val playlistUri = runCatching { Uri.parse(linkedUrl) }.getOrNull()
+                        val isXtreamGetPhp = playlistUri?.lastPathSegment.equals("get.php", ignoreCase = true)
+                        val xtreamUsername = playlistUri?.getQueryParameter("username").orEmpty()
+                        val xtreamPassword = playlistUri?.getQueryParameter("password").orEmpty()
+                        val useXtream = isXtreamGetPhp &&
+                            !playlistUri?.host.isNullOrBlank() &&
+                            playlistUri?.scheme in setOf("http", "https") &&
+                            xtreamUsername.isNotBlank() &&
+                            xtreamPassword.isNotBlank()
+                        val xtreamServer = if (useXtream) {
+                            linkedUrl.substringBefore('?').substringBeforeLast('/')
+                        } else ""
+                        val linkedSourceId = "oatec-standard-${UUID.nameUUIDFromBytes(linkedUrl.toByteArray())}"
+                        val linkedSource = if (useXtream) {
+                            PlayerSource(
+                                id = linkedSourceId,
+                                name = "OATEC Standard Playlist",
+                                type = SourceType.XTREAM,
+                                serverUrl = xtreamServer,
+                                username = xtreamUsername,
+                                password = xtreamPassword,
+                            )
+                        } else {
+                            PlayerSource(
+                                id = linkedSourceId,
+                                name = "OATEC Standard Playlist",
+                                type = SourceType.M3U,
+                                serverUrl = linkedUrl,
+                            )
+                        }
+                        val currentLinked = sources.firstOrNull { it.name == "OATEC Standard Playlist" }
+                        val sourceChanged = currentLinked?.id != linkedSource.id ||
+                            currentLinked.type != linkedSource.type ||
+                            currentLinked.serverUrl != linkedSource.serverUrl ||
+                            currentLinked.username != linkedSource.username ||
+                            currentLinked.password != linkedSource.password
+                        if (sourceChanged) {
+                            sources.removeAll { it.name == "OATEC Standard Playlist" }
+                            sources.add(linkedSource)
+                            sourceStore.save(sources.toList())
+                            activeSourceId = linkedSource.id
+                        } else if (activeSourceId != linkedSource.id) {
+                            activeSourceId = linkedSource.id
+                        }
                     }
+                    true
+                }.getOrElse { false }
+
+                retryDelayMillis = if (syncSucceeded) {
+                    5 * 60_000L
+                } else {
+                    (retryDelayMillis * 2).coerceAtMost(30 * 60_000L)
                 }
-                delay(30_000L)
+                // Stagger clients and exponentially back off during outages. A failed
+                // request never deletes or replaces the last successfully saved playlist.
+                delay(retryDelayMillis + kotlin.random.Random.nextLong(0L, 60_001L))
             }
         }
     }

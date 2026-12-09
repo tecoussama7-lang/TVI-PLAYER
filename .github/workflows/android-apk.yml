@@ -10,6 +10,7 @@ on:
       - feature/isolated-category-cache
       - feature/kids-mode-category-discovery
       - security-hardening-non-provider
+      - fix/network-resilience-offline-entitlement
       - feat/oatec-standard-user
       - feat/standard-device-identity
       - feat/standard-m3u-website-link

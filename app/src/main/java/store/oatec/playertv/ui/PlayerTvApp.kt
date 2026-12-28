@@ -777,6 +777,7 @@ private fun SettingsScreen(
     var confirmClearHistory by remember { mutableStateOf(false) }
     var premiumCodeInput by remember(premiumCode) { mutableStateOf(premiumCode) }
     var premiumCodeSaved by remember { mutableStateOf(false) }
+    var selectedTab by rememberSaveable { mutableStateOf("GENERAL") }
 
     fun loadAbout() {
         loadingAbout = true
@@ -791,101 +792,149 @@ private fun SettingsScreen(
 
     LaunchedEffect(Unit) { loadAbout() }
 
+    val tabs = listOf(
+        "GENERAL" to ("⚙" to "General"),
+        "PLAYBACK" to ("▶" to "Playback"),
+        "PREMIUM" to ("◆" to "OATEC Premium"),
+        "ABOUT" to ("ⓘ" to "About OATEC"),
+    )
+
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(28.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Column {
-            Text("Settings", color = TextMain, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Text("Playback preferences and OATEC information", color = TextMuted, fontSize = 12.sp)
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("SETTINGS", color = TextMain, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                Text("Configure your OATEC TV experience", color = TextMuted, fontSize = 12.sp)
+            }
+            Surface(color = Color(0x2224D18A), shape = RoundedCornerShape(50), border = BorderStroke(1.dp, Color(0x6643D19E))) {
+                Text("SYSTEM PREFERENCES", color = Color(0xFF7AE6B7), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
+            }
         }
-        Surface(color = Panel, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-            Row(
-                Modifier.fillMaxWidth().padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            Column(
+                Modifier.width(220.dp).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(9.dp),
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Sources & playlists", color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Manage existing providers or import a playlist.", color = TextMuted, fontSize = 11.sp)
+                tabs.forEach { (key, item) ->
+                    val active = selectedTab == key
+                    var focused by remember { mutableStateOf(false) }
+                    Surface(
+                        color = if (active || focused) Color(0xFF202A36) else Panel,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(if (active || focused) 2.dp else 1.dp, if (active || focused) Lime else Color(0xFF303743)),
+                        modifier = Modifier.fillMaxWidth().height(62.dp)
+                            .onFocusChanged { focused = it.isFocused }
+                            .focusable()
+                            .clickable { selectedTab = key },
+                    ) {
+                        Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(item.first, color = if (active || focused) Lime else TextMuted, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            Text(item.second, color = if (active || focused) TextMain else TextMuted, fontSize = 13.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
+                            Spacer(Modifier.weight(1f))
+                            if (active) Text("›", color = Lime, fontSize = 23.sp)
+                        }
+                    }
                 }
-                OutlinedButton(onClick = onManageSources) { Text("Manage sources") }
+                Spacer(Modifier.weight(1f))
+                Text("OATEC  •  TVI PLAYER", color = TextMuted, fontSize = 9.sp, letterSpacing = 1.sp, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
             }
-        }
-        Surface(color = Panel, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("PLAYBACK", color = Lime, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Resume VOD playback", color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Continue movies and episodes from the saved position.", color = TextMuted, fontSize = 11.sp)
+
+            Surface(
+                Modifier.weight(1f).fillMaxHeight(),
+                color = Panel,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, Color(0xFF28313D)),
+            ) {
+                Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    when (selectedTab) {
+                        "GENERAL" -> {
+                            Text("General settings", color = TextMain, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            Text("Manage your IPTV connections and playlists.", color = TextMuted, fontSize = 12.sp)
+                            Surface(color = Raised, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                                Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                    Surface(color = Color(0x22E8B83E), shape = RoundedCornerShape(10.dp)) {
+                                        Text("▤", color = Lime, fontSize = 23.sp, modifier = Modifier.padding(12.dp))
+                                    }
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text("Sources & playlists", color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                        Text("Add, remove or refresh your IPTV providers and playlists.", color = TextMuted, fontSize = 11.sp)
+                                    }
+                                    Button(onClick = onManageSources, colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Ink)) { Text("Manage sources") }
+                                }
+                            }
+                            Text("Your source credentials and playlist management remain unchanged.", color = TextMuted, fontSize = 11.sp)
+                        }
+                        "PLAYBACK" -> {
+                            Text("Playback preferences", color = TextMain, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            Text("Control how movies and episodes behave.", color = TextMuted, fontSize = 12.sp)
+                            Surface(color = Raised, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                                Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Text("Resume VOD playback", color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                        Text("Continue movies and episodes from the saved position.", color = TextMuted, fontSize = 11.sp)
+                                    }
+                                    Switch(checked = resumePlayback, onCheckedChange = {
+                                        resumePlayback = it
+                                        preferences.setResumePlayback(it)
+                                    })
+                                }
+                            }
+                            Surface(color = Raised, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                                Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Text("Watch history", color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                        Text("History and saved playback positions are stored on this device.", color = TextMuted, fontSize = 11.sp)
+                                    }
+                                    OutlinedButton(onClick = { confirmClearHistory = true }) { Text("Clear history") }
+                                }
+                            }
+                        }
+                        "PREMIUM" -> {
+                            Text("OATEC Premium", color = TextMain, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            Text("Manage the premium code saved on this device.", color = TextMuted, fontSize = 12.sp)
+                            OutlinedTextField(
+                                value = premiumCodeInput,
+                                onValueChange = { premiumCodeInput = it; premiumCodeSaved = false },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("Premium code (optional)") },
+                                singleLine = true,
+                                visualTransformation = PasswordVisualTransformation(),
+                            )
+                            Text("The code is stored securely. Online verification is not available until OATEC provides an activation API.", color = TextMuted, fontSize = 11.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Button(onClick = { onSavePremiumCode(premiumCodeInput.trim()); premiumCodeSaved = true }, colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Ink)) { Text("Save code") }
+                                OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://oatec.store/"))) }) { Text("Open OATEC website") }
+                                if (premiumCodeSaved) Text("Saved", color = Color(0xFF7AE6B7), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        else -> {
+                            Text("About OATEC", color = TextMain, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            Text("Official application information and support links.", color = TextMuted, fontSize = 12.sp)
+                            when {
+                                loadingAbout && about == null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    CircularProgressIndicator(Modifier.size(22.dp), color = Lime, strokeWidth = 2.dp)
+                                    Text("Loading information from oatec.store", color = TextMuted, fontSize = 12.sp)
+                                }
+                                about != null -> {
+                                    Text(about!!.title, color = GoldLight, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                    Text(about!!.description, color = TextMain, fontSize = 13.sp)
+                                    Text(about!!.website, color = Lime, fontSize = 12.sp)
+                                }
+                                aboutError.isNotBlank() -> Text(aboutError, color = ErrorRed, fontSize = 12.sp)
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                OutlinedButton(onClick = ::loadAbout, enabled = !loadingAbout) { Text("Refresh info") }
+                                Button(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(about?.website ?: "https://oatec.store/"))) }, colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Ink)) { Text("Visit website") }
+                                OutlinedButton(onClick = onExit) { Text("Exit app") }
+                            }
+                        }
                     }
-                    Switch(
-                        checked = resumePlayback,
-                        onCheckedChange = {
-                            resumePlayback = it
-                            preferences.setResumePlayback(it)
-                        },
-                    )
-                }
-                HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Watch history", color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Text("History is stored on this device.", color = TextMuted, fontSize = 11.sp)
-                    }
-                    OutlinedButton(onClick = { confirmClearHistory = true }) { Text("Clear history") }
-                }
-            }
-        }
-        Surface(color = Panel, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("OATEC PREMIUM", color = GoldLight, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                OutlinedTextField(
-                    value = premiumCodeInput,
-                    onValueChange = { premiumCodeInput = it; premiumCodeSaved = false },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Premium code (optional)") },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                )
-                Text("The code is stored securely. Online verification is not available until OATEC provides an activation API.", color = TextMuted, fontSize = 10.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(
-                        onClick = { onSavePremiumCode(premiumCodeInput.trim()); premiumCodeSaved = true },
-                        colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Ink),
-                    ) { Text("Save code") }
-                    OutlinedButton(
-                        onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://oatec.store/"))) },
-                    ) { Text("Open OATEC website") }
-                    if (premiumCodeSaved) Text("Saved", color = GoldLight, fontSize = 11.sp)
-                }
-            }
-        }
-        Surface(color = Panel, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("ABOUT OATEC", color = GoldLight, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                when {
-                    loadingAbout && about == null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CircularProgressIndicator(Modifier.size(20.dp), color = Lime, strokeWidth = 2.dp)
-                        Text("Loading information from oatec.store", color = TextMuted, fontSize = 12.sp)
-                    }
-                    about != null -> {
-                        Text(about!!.title, color = TextMain, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Text(about!!.description, color = TextMuted, fontSize = 13.sp)
-                        Text(about!!.website, color = Lime, fontSize = 12.sp)
-                    }
-                    aboutError.isNotBlank() -> Text(aboutError, color = ErrorRed, fontSize = 12.sp)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = ::loadAbout, enabled = !loadingAbout) { Text("Refresh info") }
-                    Button(
-                        onClick = {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(about?.website ?: "https://oatec.store/")))
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Ink),
-                    ) { Text("Visit website") }
-                    OutlinedButton(onClick = onExit) { Text("Exit app") }
                 }
             }
         }
@@ -896,9 +945,7 @@ private fun SettingsScreen(
             onDismissRequest = { confirmClearHistory = false },
             title = { Text("Clear watch history?") },
             text = { Text("Saved playback positions will also be removed from this device.") },
-            confirmButton = {
-                TextButton(onClick = { preferences.clearWatchHistory(); confirmClearHistory = false }) { Text("Clear") }
-            },
+            confirmButton = { TextButton(onClick = { preferences.clearWatchHistory(); confirmClearHistory = false }) { Text("Clear") } },
             dismissButton = { TextButton(onClick = { confirmClearHistory = false }) { Text("Cancel") } },
         )
     }

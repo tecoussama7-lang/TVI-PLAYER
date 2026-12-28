@@ -3,15 +3,15 @@ name: Android APK
 on:
   push:
     branches:
-      - codespace-vigilant-bassoon-5v5gpp66gvp93pvw9
+      - codespace-vigilant-bassoon-5v5gpp66gvp93pvw
       - fix/tvi-player-catalog-ui-player-v2
       - feature/prompt-full-implementation
+      - feature/tv-multiplatform-foundation
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# Keep only the newest build for a branch; rapid fixes should not queue stale APK builds.
 concurrency:
   group: android-apk-${{ github.ref }}
   cancel-in-progress: true
@@ -45,7 +45,6 @@ jobs:
           test -n "$SDKMANAGER" || { echo "sdkmanager not found under $ANDROID_HOME/cmdline-tools"; exit 1; }
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          echo "Using sdkmanager: $SDKMANAGER"
           "$SDKMANAGER" --version
 
       - name: Install Android SDK packages
@@ -54,24 +53,13 @@ jobs:
       - name: Run unit tests
         run: gradle :app:testDebugUnitTest --no-daemon
 
-      - name: Build release APKs
-        env:
-          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY || vars.YOUTUBE_API_KEY }}
-          OPEN_SUBTITLES_API_KEY: ${{ secrets.OPEN_SUBTITLES_API_KEY }}
-        shell: bash
-        run: |
-          # Mask keys in logs. OpenSubtitles is optional so the app builds without it.
-          echo "::add-mask::$YOUTUBE_API_KEY"
-          echo "::add-mask::$OPEN_SUBTITLES_API_KEY"
-          if [ -z "$YOUTUBE_API_KEY" ]; then
-            echo "::error::Configure YOUTUBE_API_KEY in GitHub Actions Secrets (recommended) or Variables."
-            exit 1
-          fi
-          gradle :app:assembleRelease --no-daemon -PYOUTUBE_API_KEY="$YOUTUBE_API_KEY" -POPEN_SUBTITLES_API_KEY="$OPEN_SUBTITLES_API_KEY"
-      - name: Upload APKs
+      - name: Build debug APK
+        run: gradle :app:assembleDebug --no-daemon
+
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: tvi-player-release-apks
-          path: app/build/outputs/apk/release/*.apk
+          name: OATEC-TV-PLAYER-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14

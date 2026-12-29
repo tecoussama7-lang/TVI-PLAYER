@@ -1511,7 +1511,7 @@ private fun SettingsScreen(
     LaunchedEffect(Unit) { loadAbout() }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(28.dp),
+        Modifier.fillMaxSize().padding(28.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Row(
@@ -1535,7 +1535,7 @@ private fun SettingsScreen(
                 Text("Playback, sources and OATEC preferences", color = TextMuted, fontSize = 12.sp)
             }
         }
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+    Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         Column(
             Modifier.width(220.dp).fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(9.dp),

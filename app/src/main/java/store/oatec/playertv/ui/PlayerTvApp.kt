@@ -2137,6 +2137,8 @@ private fun SettingsScreen(
     var confirmClearHistory by remember { mutableStateOf(false) }
     var premiumCodeInput by remember(premiumCode) { mutableStateOf(premiumCode) }
     var premiumCodeSaved by remember { mutableStateOf(false) }
+    var selectedSettingsTab by rememberSaveable { mutableStateOf("GENERAL") }
+    val settingsTabs = listOf("GENERAL" to ("⚙" to "General"), "PLAYBACK" to ("▶" to "Playback"), "PREMIUM" to ("◆" to "OATEC Premium"), "ABOUT" to ("ⓘ" to "About OATEC"))
     var kidsEnabled by remember { mutableStateOf(preferences.kidsModeEnabled()) }
     var showKidsPinDialog by remember { mutableStateOf(false) }
     var kidsPinInput by remember { mutableStateOf("") }
@@ -2258,7 +2260,7 @@ private fun SettingsScreen(
         val settingsGap = 10.dp
         val settingsCardHeight = when { maxHeight < 620.dp -> 270.dp; maxHeight < 760.dp -> 300.dp; else -> 340.dp }
         val settingsPadding = if (maxHeight < 700.dp) 12.dp else 20.dp
-        val settingsContentWidth = maxWidth - settingsPadding * 2
+        val settingsContentWidth = maxWidth - settingsPadding * 2 - 234.dp
         val settingsCardWidth = (settingsContentWidth - settingsGap * (settingsColumns - 1)) / settingsColumns
         Column(
             Modifier.fillMaxSize().padding(settingsPadding),
@@ -2285,12 +2287,44 @@ private fun SettingsScreen(
                 Text(appText("Playback, sources and OATEC preferences", selectedLanguage), color = TextMuted, fontSize = 12.sp)
             }
         }
-            androidx.compose.foundation.layout.FlowRow(
-                modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
-                maxItemsInEachRow = settingsColumns,
-                horizontalArrangement = Arrangement.spacedBy(settingsGap),
-                verticalArrangement = Arrangement.spacedBy(settingsGap),
-            ) {
+            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(Modifier.width(220.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    settingsTabs.forEach { (key, item) ->
+                        val active = selectedSettingsTab == key
+                        var focused by remember { mutableStateOf(false) }
+                        Surface(
+                            color = if (active || focused) Color(0xFF202A36) else Panel,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(if (active || focused) 2.dp else 1.dp, if (active || focused) Lime else Color(0xFF303743)),
+                            modifier = Modifier.fillMaxWidth().height(62.dp)
+                                .onFocusChanged { focused = it.isFocused }
+                                .focusable()
+                                .clickable { selectedSettingsTab = key },
+                        ) {
+                            Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(item.first, color = if (active || focused) Lime else TextMuted, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                Text(item.second, color = if (active || focused) TextMain else TextMuted, fontSize = 13.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
+                                Spacer(Modifier.weight(1f))
+                                if (active) Text("›", color = Lime, fontSize = 23.sp)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Text("OATEC  •  TVI PLAYER", color = TextMuted, fontSize = 9.sp, letterSpacing = 1.sp, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+                }
+                Surface(
+                    Modifier.weight(1f).fillMaxHeight(),
+                    color = Panel,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, Color(0xFF28313D)),
+                ) {
+                    androidx.compose.foundation.layout.FlowRow(
+                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp),
+                        maxItemsInEachRow = settingsColumns,
+                        horizontalArrangement = Arrangement.spacedBy(settingsGap),
+                        verticalArrangement = Arrangement.spacedBy(settingsGap),
+                    ) {
+        if (selectedSettingsTab == "GENERAL") {
         Surface(color = Panel, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)), modifier = Modifier.width(settingsCardWidth).height(settingsCardHeight)) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(appText("APP LANGUAGE", selectedLanguage), color = Lime, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
@@ -2327,6 +2361,8 @@ private fun SettingsScreen(
                 Text(appText("Language preference is saved on this device.", selectedLanguage), color = TextMuted, fontSize = 10.sp)
             }
         }
+        }
+        if (selectedSettingsTab == "GENERAL") {
         Surface(color = Panel, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)), modifier = Modifier.width(settingsCardWidth).height(settingsCardHeight)) {
             Row(
                 Modifier.fillMaxWidth().padding(16.dp),
@@ -2345,6 +2381,8 @@ private fun SettingsScreen(
                 }
             }
         }
+        }
+        if (selectedSettingsTab == "PLAYBACK") {
         Surface(color = Panel, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)), modifier = Modifier.width(settingsCardWidth).height(settingsCardHeight)) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(appText("PLAYBACK", LocalAppLanguage.current), color = Lime, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
@@ -2386,6 +2424,8 @@ private fun SettingsScreen(
                 }
             }
         }
+        }
+        if (selectedSettingsTab == "GENERAL") {
         Surface(color = Panel, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)), modifier = Modifier.width(settingsCardWidth).height(settingsCardHeight)) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(appText("KIDS MODE", LocalAppLanguage.current), color = GoldLight, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
@@ -2574,6 +2614,8 @@ private fun SettingsScreen(
                 }
             }
         }
+        }
+        if (selectedSettingsTab == "GENERAL") {
         Surface(color = Panel, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)), modifier = Modifier.width(settingsCardWidth).height(settingsCardHeight)) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(appText("DISPLAY & ZOOM", selectedLanguage), color = Lime, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
@@ -2591,6 +2633,8 @@ private fun SettingsScreen(
                 Text(appText("Applied to ExoPlayer video playback.", selectedLanguage), color = TextMuted, fontSize = 10.sp)
             }
         }
+        }
+        if (selectedSettingsTab == "GENERAL") {
         Surface(color = Panel, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)), modifier = Modifier.width(settingsCardWidth).height(settingsCardHeight)) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("INTERFACE & ACCESSIBILITY", color = Lime, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
@@ -2613,6 +2657,8 @@ private fun SettingsScreen(
                 }
             }
         }
+        }
+        if (selectedSettingsTab == "GENERAL") {
         Surface(color = Panel, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)), modifier = Modifier.width(settingsCardWidth).height(settingsCardHeight)) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("NETWORK & SYSTEM", color = Lime, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
@@ -2645,6 +2691,8 @@ private fun SettingsScreen(
                 Text("The app also checks for a newer release when it starts.", color = TextMuted, fontSize = 10.sp)
             }
         }
+        }
+        if (selectedSettingsTab == "GENERAL") {
         Surface(color = Panel, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)), modifier = Modifier.width(settingsCardWidth).height(settingsCardHeight)) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("BACKUP & STORAGE", color = Lime, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
@@ -2660,6 +2708,8 @@ private fun SettingsScreen(
                 OutlinedButton(onClick = { showResetSettingsConfirm = true }) { Text("Reset interface settings") }
             }
         }
+        }
+        if (selectedSettingsTab == "GENERAL") {
         Surface(color = Panel, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)), modifier = Modifier.width(settingsCardWidth).height(settingsCardHeight)) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("PARENTAL SCHEDULE & SLEEP TIMER", color = GoldLight, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
@@ -2707,6 +2757,8 @@ private fun SettingsScreen(
                 }
             }
         }
+        }
+        if (selectedSettingsTab == "PREMIUM") {
         Surface(color = Panel, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)), modifier = Modifier.width(settingsCardWidth).height(settingsCardHeight)) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(appText("OATEC PREMIUM", LocalAppLanguage.current), color = GoldLight, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
@@ -2731,6 +2783,8 @@ private fun SettingsScreen(
                 }
             }
         }
+        }
+        if (selectedSettingsTab == "ABOUT") {
         Surface(color = Panel, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)), modifier = Modifier.width(settingsCardWidth).height(settingsCardHeight)) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(appText("ABOUT OATEC", LocalAppLanguage.current), color = GoldLight, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
@@ -2757,6 +2811,7 @@ private fun SettingsScreen(
                     OutlinedButton(onClick = onExit) { Text(appText("Exit app", LocalAppLanguage.current)) }
                 }
             }
+        }
         }
             }
         }

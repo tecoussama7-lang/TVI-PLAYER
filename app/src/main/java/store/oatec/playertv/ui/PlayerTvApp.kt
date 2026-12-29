@@ -1473,6 +1473,14 @@ private fun SettingsScreen(
     var confirmClearHistory by remember { mutableStateOf(false) }
     var premiumCodeInput by remember(premiumCode) { mutableStateOf(premiumCode) }
     var premiumCodeSaved by remember { mutableStateOf(false) }
+    var selectedTab by rememberSaveable { mutableStateOf("GENERAL") }
+    val tabs = listOf(
+        "GENERAL" to ("⚙" to "General"),
+        "PLAYBACK" to ("▶" to "Playback"),
+        "PREMIUM" to ("◆" to "OATEC Premium"),
+        "ABOUT" to ("ⓘ" to "About OATEC"),
+    )
+
     var kidsEnabled by remember { mutableStateOf(preferences.kidsModeEnabled()) }
     var showKidsPinDialog by remember { mutableStateOf(false) }
     var kidsPinInput by remember { mutableStateOf("") }
@@ -1503,7 +1511,7 @@ private fun SettingsScreen(
     LaunchedEffect(Unit) { loadAbout() }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(28.dp),
+        Modifier.fillMaxSize().padding(28.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Row(
@@ -1527,7 +1535,45 @@ private fun SettingsScreen(
                 Text("Playback, sources and OATEC preferences", color = TextMuted, fontSize = 12.sp)
             }
         }
-        Surface(color = Panel, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+    Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        Column(
+            Modifier.width(220.dp).fillMaxHeight(),
+            verticalArrangement = Arrangement.spacedBy(9.dp),
+        ) {
+            tabs.forEach { (key, item) ->
+                val active = selectedTab == key
+                var focused by remember { mutableStateOf(false) }
+                Surface(
+                    color = if (active || focused) Color(0xFF202A36) else Panel,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(if (active || focused) 2.dp else 1.dp, if (active || focused) Lime else Color(0xFF303743)),
+                    modifier = Modifier.fillMaxWidth().height(62.dp)
+                        .onFocusChanged { focused = it.isFocused }
+                        .focusable()
+                        .clickable { selectedTab = key },
+                ) {
+                    Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(item.first, color = if (active || focused) Lime else TextMuted, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text(item.second, color = if (active || focused) TextMain else TextMuted, fontSize = 13.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
+                        Spacer(Modifier.weight(1f))
+                        if (active) Text("›", color = Lime, fontSize = 23.sp)
+                    }
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            Text("OATEC  •  TVI PLAYER", color = TextMuted, fontSize = 9.sp, letterSpacing = 1.sp, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+        }
+
+        Surface(
+            Modifier.weight(1f).fillMaxHeight(),
+            color = Panel,
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, Color(0xFF28313D)),
+        ) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                when (selectedTab) {
+                    "GENERAL" -> {
+                                Surface(color = Panel, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
             Row(
                 Modifier.fillMaxWidth().padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1540,48 +1586,7 @@ private fun SettingsScreen(
                 OutlinedButton(onClick = onManageSources) { Text("Manage sources") }
             }
         }
-        Surface(color = Panel, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("PLAYBACK", color = Lime, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Resume VOD playback", color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Continue movies and episodes from the saved position.", color = TextMuted, fontSize = 11.sp)
-                    }
-                    Switch(
-                        checked = resumePlayback,
-                        onCheckedChange = {
-                            resumePlayback = it
-                            preferences.setResumePlayback(it)
-                        },
-                    )
-                }
-                HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
-                var playbackEngine by remember { mutableStateOf(preferences.playbackEngine()) }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Playback engine", color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Choose the playback engine for Live TV, movies and series.", color = TextMuted, fontSize = 11.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("exoplayer" to "Media3 / ExoPlayer", "mpv" to "MPV").forEach { (value, label) ->
-                            if (playbackEngine == value) {
-                                Button(onClick = { playbackEngine = value; preferences.setPlaybackEngine(value) }) { Text(label) }
-                            } else {
-                                OutlinedButton(onClick = { playbackEngine = value; preferences.setPlaybackEngine(value) }) { Text(label) }
-                            }
-                        }
-                    }
-                }
-                HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Watch history", color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Text("History is stored on this device.", color = TextMuted, fontSize = 11.sp)
-                    }
-                    OutlinedButton(onClick = { confirmClearHistory = true }) { Text("Clear history") }
-                }
-            }
-        }
-        Surface(color = Panel, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+                                Surface(color = Panel, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("KIDS MODE", color = GoldLight, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -1769,7 +1774,52 @@ private fun SettingsScreen(
                 }
             }
         }
-        Surface(color = Panel, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    }
+                    "PLAYBACK" -> {
+                                Surface(color = Panel, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("PLAYBACK", color = Lime, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Resume VOD playback", color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Continue movies and episodes from the saved position.", color = TextMuted, fontSize = 11.sp)
+                    }
+                    Switch(
+                        checked = resumePlayback,
+                        onCheckedChange = {
+                            resumePlayback = it
+                            preferences.setResumePlayback(it)
+                        },
+                    )
+                }
+                HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+                var playbackEngine by remember { mutableStateOf(preferences.playbackEngine()) }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Playback engine", color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Choose the playback engine for Live TV, movies and series.", color = TextMuted, fontSize = 11.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("exoplayer" to "Media3 / ExoPlayer", "mpv" to "MPV").forEach { (value, label) ->
+                            if (playbackEngine == value) {
+                                Button(onClick = { playbackEngine = value; preferences.setPlaybackEngine(value) }) { Text(label) }
+                            } else {
+                                OutlinedButton(onClick = { playbackEngine = value; preferences.setPlaybackEngine(value) }) { Text(label) }
+                            }
+                        }
+                    }
+                }
+                HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Watch history", color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text("History is stored on this device.", color = TextMuted, fontSize = 11.sp)
+                    }
+                    OutlinedButton(onClick = { confirmClearHistory = true }) { Text("Clear history") }
+                }
+            }
+        }
+                    }
+                    "PREMIUM" -> {
+                                Surface(color = Panel, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("OATEC PREMIUM", color = GoldLight, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                 OutlinedTextField(
@@ -1793,7 +1843,9 @@ private fun SettingsScreen(
                 }
             }
         }
-        Surface(color = Panel, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    }
+                    else -> {
+                                Surface(color = Panel, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("ABOUT OATEC", color = GoldLight, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                 when {
@@ -1820,7 +1872,12 @@ private fun SettingsScreen(
                 }
             }
         }
+                    }
+                }
+            }
+        }
     }
+}
 
     if (confirmClearHistory) {
         AlertDialog(

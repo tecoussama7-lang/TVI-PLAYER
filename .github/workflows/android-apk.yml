@@ -7,6 +7,9 @@ on:
       - fix/tvi-player-catalog-ui-player-v2
       - feature/prompt-full-implementation
       - feature/tv-multiplatform-foundation
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
